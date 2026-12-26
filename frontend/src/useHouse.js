@@ -54,6 +54,7 @@ export function useHouse() {
     const state = house?.seats[seat];
     if (state === "yours") return act(() => letGo(seat), seat);
     if (state === "free") return act(() => holdSeat(seat), seat);
+    if (state === "booked") return setMessage(`${seat} is yours already`);
     setMessage(state === "held" ? `Somebody is holding ${seat}. It may come free` : `${seat} is sold`);
   }, [house, act]);
 

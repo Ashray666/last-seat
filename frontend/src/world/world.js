@@ -9,8 +9,8 @@ import { makeTickets } from "./tickets.js";
 
 const LIGHT = new THREE.Color("#e3a99c");
 const DARK = new THREE.Color("#0c1f1a");
-const ANGLE = { free: UP, held: HALF, yours: -1.2, sold: DOWN };
-const CREAM = new THREE.Color("#f7e2d0"), GREEN = new THREE.Color("#0a4433"), RED = new THREE.Color("#b3291a");
+const ANGLE = { free: UP, held: HALF, yours: -1.32, sold: DOWN, booked: DOWN };
+const CREAM = new THREE.Color("#f7e2d0"), GREEN = new THREE.Color("#0a4433"), RED = new THREE.Color("#b3291a"), DULL = new THREE.Color("#a8695c"), VELVET = new THREE.Color("#8f1d10");
 
 export function createWorld(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -49,11 +49,11 @@ export function createWorld(canvas) {
 
   /* ---------- Materials ---------- */
   const velvet = (color, sheen) => new THREE.MeshPhysicalMaterial({ color, vertexColors: true, roughness: 0.9, sheen: 0.55, sheenRoughness: 0.38, sheenColor: sheen, bumpMap: nap(), bumpScale: 0.35 });
-  const green = velvet("#0a4433", "#2f7d63");
+  const green = velvet("#fff", "#2f7d63");
   const cream = new THREE.MeshStandardMaterial({ color: "#fff", roughness: 0.45 });
   const wood = new THREE.MeshStandardMaterial({ color: "#7c3524", roughness: 0.38 });
   const iron = new THREE.MeshStandardMaterial({ color: "#10291f", roughness: 0.45, metalness: 0.4 });
-  const plaster = new THREE.MeshStandardMaterial({ color: "#dba196", roughness: 1 });
+  const plaster = new THREE.MeshStandardMaterial({ color: "#d9a298", vertexColors: true, roughness: 1 });
 
   /* ---------- The house ---------- */
   const shape = parts();
@@ -82,7 +82,8 @@ export function createWorld(canvas) {
     leg.setMatrixAt(i, m);
   });
   LETTERS.forEach((letter, row) => scene.add(step(row, plaster), rowSign(letter, row)));
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), plaster);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-Math.PI / 2), plaster.clone());
+  ground.material.vertexColors = false;
   ground.position.y = -0.02;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -129,12 +130,13 @@ export function createWorld(canvas) {
       SEATS.forEach((seat, i) => {
         const state = states[seat.id] ?? "free";
         goal[i] = ANGLE[state];
-        plate.setColorAt(i, state === "yours" ? RED : CREAM);
-        number.setColorAt(i, state === "yours" ? CREAM : GREEN);
+        plate.setColorAt(i, state === "yours" ? RED : state === "held" ? DULL : CREAM);
+        number.setColorAt(i, state === "yours" ? CREAM : state === "held" ? DULL : GREEN);
+        for (const mesh of [back, pan]) mesh.setColorAt(i, state === "booked" ? VELVET : GREEN);
         if (now || still) (angle[i] = goal[i]), (speed[i] = 0), poseSeat(i);
       });
       if (now || still) for (const mesh of [pan, plate, number]) mesh.instanceMatrix.needsUpdate = true;
-      plate.instanceColor.needsUpdate = number.instanceColor.needsUpdate = true;
+      for (const mesh of [plate, number, back, pan]) mesh.instanceColor.needsUpdate = true;
       needed = shadows = true;
     },
     /** `look` gives the direction, and the seats in `show` have to fit into `within` (left, top, right, bottom, from 0 to 1) */
@@ -194,7 +196,7 @@ export function createWorld(canvas) {
     scene.background.lerpColors(LIGHT, DARK, dim);
     scene.fog.color.copy(scene.background);
     const away = eye.distanceTo(look);
-    scene.fog.near = away + 9 - 4 * dim;
+    scene.fog.near = away + 6 - dim;
     scene.fog.far = away + 34 - 18 * dim;
     sky.intensity = 0.04 + 0.9 * lit ** 2;
     key.intensity = 2.5 * lit ** 2;
@@ -204,10 +206,11 @@ export function createWorld(canvas) {
   }
 
   function draw(time, always) {
-    const dt = Math.min((time - before) / 1000, 1 / 30);
+    const dt = Math.min((time - before) / 1000, 0.1);
     before = time;
     const travelling = arrive(1 - Math.exp(-dt * 5));
-    const swinging = swing(dt);
+    let swinging = false;
+    for (let left = dt; left > 0; left -= 1 / 60) swinging = swing(Math.min(left, 1 / 60)); // in small steps, or the springs get wild
     const flying = tickets.move(dt);
     // Shadows cost as much as the picture, so while things move they're drawn every second time
     if (shadows || ((swinging || flying) && ++count % 2)) renderer.shadowMap.needsUpdate = true;
@@ -215,9 +218,21 @@ export function createWorld(canvas) {
     wasMoving = swinging || flying;
     key.shadow.autoUpdate = dim < 0.97;
     spot.shadow.autoUpdate = dim > 0.03;
-    if (needed || travelling || swinging || flying || always) renderer.render(scene, camera);
+    const busy = travelling || swinging || flying;
+    if (needed || busy || always) renderer.render(scene, camera);
     needed = false;
+    if (busy) keepUp(dt);
   }
+  /** On a slow computer, a picture with fewer dots is better than one that stutters */
+  let slow = 0;
+  function keepUp(dt) {
+    slow = dt > 1 / 38 ? slow + 1 : Math.max(0, slow - 1);
+    if (slow < 25 || renderer.getPixelRatio() <= 0.8) return;
+    slow = 0;
+    renderer.setPixelRatio(renderer.getPixelRatio() * 0.8);
+    needed = true;
+  }
+
   const loop = (time) => ((frame = requestAnimationFrame(loop)), document.hidden || draw(time));
   arrive(1);
   if (!window.STILL_FRAMES) frame = requestAnimationFrame(loop);
@@ -233,11 +248,20 @@ function step(row, material) {
   ring.absarc(0, 0, outer, Math.PI / 2 - a, Math.PI / 2 + a, false);
   ring.absarc(0, 0, inner, Math.PI / 2 + a, Math.PI / 2 - a, true);
   const height = floor(row) + 0.12;
-  const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: height - 0.012, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 48 }), material);
+  const shape = new THREE.ExtrudeGeometry(ring, { depth: height - 0.012, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 64 });
+  shadeWalls(shape, height);
+  const mesh = new THREE.Mesh(shape, material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = -0.12;
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
+}
+
+/** Less light reaches the foot of a wall, so it's painted darker there */
+function shadeWalls(shape, height) {
+  const { position, normal } = shape.attributes;
+  const light = Array.from({ length: position.count }, (_, i) => (Math.abs(normal.getZ(i)) > 0.7 ? 1 : 0.72 + 0.28 * Math.min(1, position.getZ(i) / height)));
+  shape.setAttribute("color", new THREE.Float32BufferAttribute(light.flatMap((l) => [l, l, l]), 3));
 }
 
 /** The letter of the row, on the outside of its first and last leg */

@@ -53,8 +53,8 @@ const place = (shape, x, y, z, tilt = 0) => shape.applyMatrix4(new THREE.Matrix4
 
 export const parts = () => ({
   // In shadow at the bottom, where the pan is
-  back: place(cushion(0.52, 0.62, 0.1, { corner: 4.2, bulge: 0.02, hug: 0.04, flutes: 7, across: 42, up: 8, shade: (_, y) => 0.35 + 0.65 * smooth(-0.95, -0.1, y) }), 0, 0.755, -0.05, -0.2),
-  shell: place(cushion(0.555, 0.68, 0.05, { corner: 4.6, hug: 0.04, across: 12, up: 10 }), 0, 0.755, -0.105, -0.2),
+  back: place(cushion(0.53, 0.63, 0.11, { corner: 4.2, bulge: 0.02, hug: 0.04, flutes: 7, across: 42, up: 14, shade: (_, y) => 0.35 + 0.65 * smooth(-0.95, -0.1, y) }), 0, 0.755, -0.05, -0.2),
+  shell: place(cushion(0.56, 0.685, 0.06, { corner: 4.4, hug: 0.04, across: 22, up: 20 }), 0, 0.755, -0.098, -0.2),
   // The pan turns around its own back edge, so that edge is at 0
   pan: place(cushion(0.505, 0.48, 0.13, { corner: 5.5, bulge: 0.022, hug: 0.012, shade: (_, y) => 0.5 + 0.5 * smooth(1, 0.35, y) }).rotateX(-Math.PI / 2), 0, 0, 0.25),
   plate: place(new RoundedBoxGeometry(0.485, 0.03, 0.455, 3, 0.012), 0, -0.062, 0.255),

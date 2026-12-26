@@ -18,6 +18,7 @@ ALL = [f"{row}{number}" for row, count in ROWS.items() for number in range(1, co
 
 HOLD = timedelta(minutes=2)
 MOST = 6
+MINE = {"held": "yours", "sold": "booked"}  # what a buyer sees instead, on their own seats
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # without the ones that look like another
 
 # If the seat has no row, this adds one. If it has one, the row changes hands only if it's a hold that has run out.
@@ -137,7 +138,7 @@ async def house(pool: asyncpg.Pool, show: int, buyer: UUID) -> dict:
         show, buyer,
     )
     states = dict.fromkeys(ALL, "free")
-    states |= {r["seat"]: "yours" if r["mine"] and r["status"] == "held" else r["status"] for r in rows}
+    states |= {r["seat"]: MINE[r["status"]] if r["mine"] else r["status"] for r in rows}
     return {
         "seats": states,
         "holds": {r["seat"]: r["seconds_left"] for r in rows if states[r["seat"]] == "yours"},

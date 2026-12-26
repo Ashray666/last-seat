@@ -9,7 +9,7 @@ const FLIGHT = 0.8, FALL = 1.1; // seconds
 export const SHOW = 4.2; // the whole race, however fast it really was
 
 export function makeTickets(scene) {
-  const mesh = new THREE.InstancedMesh(ticketShape(), new THREE.MeshStandardMaterial({ map: print(), roughness: 0.85, side: THREE.DoubleSide }), MOST);
+  const mesh = new THREE.InstancedMesh(ticketShape(), new THREE.MeshStandardMaterial({ map: print(), roughness: 0.85, side: THREE.DoubleSide, emissive: "#f3b8ab", emissiveIntensity: 0.07 }), MOST);
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   mesh.count = 0;
@@ -42,8 +42,10 @@ export function makeTickets(scene) {
   const flat = (yaw, tilt = 0.12) => new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + spread(tilt), spread(tilt), yaw, "YXZ"));
 
   function onTheSeat(n) {
-    const wide = Math.min(0.1 + n * 0.012, 0.36);
-    return { p: new THREE.Vector3(seat.x + (n ? spread(wide) : 0), seat.y + 0.58 + n * 0.0085, seat.z + 0.27 + (n ? spread(wide) : 0)), q: flat(n ? spread(5) : 0.25, 0.06 + n * 0.014) };
+    if (!n) return { p: new THREE.Vector3(seat.x, seat.y + 0.578, seat.z + 0.27), q: flat(0.25, 0) };
+    // A heap: the later ones lie higher in the middle, and slide down at the sides
+    const way = Math.random() * 7, out = Math.sqrt(Math.random()) * 0.17;
+    return { p: new THREE.Vector3(seat.x + Math.cos(way) * out, seat.y + 0.58 + n * 0.0042 * (1 - out / 0.2), seat.z + 0.26 + Math.sin(way) * out * 0.9), q: flat(spread(6), 0.3) };
   }
   function besideIt() {
     // Nearer seats are likelier

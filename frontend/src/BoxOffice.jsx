@@ -5,7 +5,7 @@ import { placesOf } from "./camera.js";
 import { INDEX, ROWS, SEATS } from "./layout.js";
 import { scenes } from "./scenes.js";
 
-const SAY = { free: "free", held: "somebody is holding it", sold: "sold", yours: "yours for now" };
+const SAY = { free: "free", held: "somebody is holding it", sold: "sold", yours: "yours for now", booked: "booked by you" };
 
 export function BoxOffice({ house, message, waiting, pick, book, world }) {
   const [booked, setBooked] = useState(null);
@@ -25,7 +25,7 @@ export function BoxOffice({ house, message, waiting, pick, book, world }) {
     <main className="office">
       <Plan seats={house?.seats} waiting={waiting} pick={(seat) => (setBooked(null), pick(seat))} />
       <aside>
-        <h1>Choose your seats</h1>
+        <h1>{booked && !holds.length ? "Booked." : "Choose your seats"}</h1>
         <ul className="key" aria-label="What the seats mean">
           <li className="free">Free</li>
           <li className="yours">Yours</li>
@@ -43,7 +43,7 @@ export function BoxOffice({ house, message, waiting, pick, book, world }) {
               </button>
             </>
           ) : booked ? (
-            <p className="big">Enjoy the show!</p>
+            <p>{booked.seats.join(" and ")} {booked.seats.length > 1 ? "are" : "is"} yours tonight. However many people try now, nobody else can have {booked.seats.length > 1 ? "them" : "it"}.</p>
           ) : (
             <p>{house ? <>Pick a seat with a number on it. {free} of them are free tonight, and you can have up to six.</> : "Opening the doors…"}</p>
           )}
@@ -60,8 +60,8 @@ export function BoxOffice({ house, message, waiting, pick, book, world }) {
 function Ticket({ reference, seats, fresh }) {
   return (
     <div className={`ticket${fresh ? " fresh" : ""}`}>
-      <p>{seats.length > 1 ? "Seats" : "Seat"} <b>{seats.join(" ")}</b></p>
-      <p className="red">№ {reference}</p>
+      <p>{seats.length > 1 ? "Seats" : "Seat"}<b>{seats.join(" ")}</b></p>
+      <p>Reference<b className="red">{reference}</b></p>
     </div>
   );
 }
@@ -105,7 +105,7 @@ function Plan({ seats, waiting, pick }) {
           <button
             key={id} className={`${state}${waiting === id ? " wait" : ""}`} style={{ left: x, top: y, width: size[i], height: size[i] * 1.38 }}
             tabIndex={i === current ? 0 : -1} aria-label={`Row ${letter}, seat ${number}, ${seats ? SAY[state] : "not known yet"}`} aria-pressed={state === "yours"} title={id}
-            aria-disabled={state === "sold" || state === "held"} onClick={() => (setCurrent(i), pick(id))}
+            aria-disabled={state !== "free" && state !== "yours"} onClick={() => (setCurrent(i), pick(id))}
           >
             <span>{number}</span>
           </button>
@@ -115,6 +115,7 @@ function Plan({ seats, waiting, pick }) {
         const { id, letter, number } = SEATS[i], side = number === 1 ? -1 : number === ROWS[letter] ? 1 : 0;
         return side !== 0 && <i key={`end-${id}`} aria-hidden="true" style={{ left: x + side * size[i] * (isTall() ? 0.84 : 1.05), top: y }}>{letter}</i>;
       })}
+      {places.length > 0 && <i className="front" aria-hidden="true" style={{ left: (places[0][0] + places[7][0]) / 2, top: places[0][1] + size[0] * 1.5 }}>Stage</i>}
     </div>
   );
 }

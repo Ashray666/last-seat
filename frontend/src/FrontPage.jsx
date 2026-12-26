@@ -4,7 +4,7 @@ import { everySeat } from "./layout.js";
 
 const STEPS = [
   { state: "free", title: "Free", text: "Nobody wants it yet, so the database has nothing to say about it. There’s no row." },
-  { state: "held", title: "Held", text: "Somebody picked it, and has two minutes to book. If they walk away, nothing has to clean up after them. The time on the row has passed, so the next buyer can have it." },
+  { state: "held", title: "Held", text: "Somebody picked it, and has two minutes to book. When the time runs out, the next buyer simply takes over the row. Nothing has to clean up." },
   { state: "sold", title: "Sold", text: "Now it has a reference, and the time doesn’t matter any more. This row stays." },
 ];
 const DEMO = Object.fromEntries(STEPS.map(({ state }) => [state, everySeat("sold", { M1: state, M4: "free", L2: "free", L5: "free", K3: "free", M8: "free" })]));
@@ -81,11 +81,11 @@ export function FrontPage({ house, world, setScene, setDemo, link }) {
       </section>
 
       <section className="proof" data-scene="proof">
-        <h2>What it took to try and break it.</h2>
+        <h2>A thousand attempts to sell it twice.</h2>
         <dl>
-          <div><dt>1,000 races</dt><dd>of 500 buyers for one seat. It was sold once in every one of them.</dd></div>
-          <div><dt>32 times</dt><dd>is how often the seat was sold in a typical race where the code looked first and wrote second.</dd></div>
-          <div><dt>6 bugs</dt><dd>were put in on purpose, one at a time. The tests found all six.</dd></div>
+          <div><dt>Sold once</dt><dd>In each of 1,000 races with 500 buyers.</dd></div>
+          <div><dt>Sold 32 times</dt><dd>In a typical race that checks first and sells second.</dd></div>
+          <div><dt>6 of 6 bugs</dt><dd>Put into the code on purpose, and all found by the tests.</dd></div>
         </dl>
         <p className="row">
           <a className="main" {...link("/book")}>Choose a seat</a>
@@ -151,16 +151,16 @@ function Race({ world, here }) {
   return (
     <section className="race" data-scene="race">
       <div className="stage">
-        <h2>One seat left, and 500 people want it.</h2>
+        <h2>One seat left. <br />500 people want it.</h2>
         <fieldset disabled={busy}>
-          <legend>How the seat is sold</legend>
-          <label><input type="radio" checked={rule} onChange={() => reset(true)} /> The way this app does it</label>
-          <label><input type="radio" checked={!rule} onChange={() => reset(false)} /> Look first, then write</label>
+          <legend>How it’s sold</legend>
+          <label><input type="radio" checked={rule} onChange={() => reset(true)} /> This app: the database decides</label>
+          <label><input type="radio" checked={!rule} onChange={() => reset(false)} /> A common mistake: check, then sell</label>
         </fieldset>
         <button className="main" onClick={start} disabled={busy}>{phase === "asking" ? "They’re on their way…" : phase === "over" ? "Send 500 more" : "Send 500 buyers"}</button>
 
         <div className="score" aria-live="polite">
-          {phase === "ready" && !error && <p className="text">{rule ? "The server sends 500 real requests to the database, all for seat F7." : "This is how most first versions work. The code checks that the seat is free, and then sells it."}</p>}
+          {phase === "ready" && !error && <p className="text">{rule ? "The server sends 500 real requests to the database, all for seat F7." : "The code checks that the seat is free, and then sells it. That sounds right, and it works as long as nobody else is buying."}</p>}
           {error && <p className="text">{error}.</p>}
           {(phase === "flying" || phase === "over") && (
             <>
@@ -168,12 +168,12 @@ function Race({ world, here }) {
               <p className="text">
                 {phase === "flying" ? `${tally.refused} refused` : rule
                   ? `Buyer ${first.number} was first, after ${ms(first.ms)}. The other 499 were told no, and all of it took ${ms(result.ms)}.`
-                  : `${result.sold} buyers looked before the first ticket was written. They all saw a free seat, and they all paid for it.`}
+                  : `${result.sold} buyers checked before the first ticket was written. They all saw a free seat, and they all bought it.`}
               </p>
             </>
           )}
         </div>
-        {totals?.races > 0 && <p className="totals">Visitors have run {totals.races.toLocaleString("en")} {totals.races === 1 ? "race" : "races"} the way this app does it. Seats sold twice: {totals.sold_twice}.</p>}
+        {totals?.races > 0 && <p className="totals"><b>{totals.sold_twice}</b> seats sold twice in {totals.races.toLocaleString("en")} {totals.races === 1 ? "race" : "races"} on this page, when the database decides.</p>}
       </div>
     </section>
   );

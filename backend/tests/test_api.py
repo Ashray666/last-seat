@@ -41,8 +41,9 @@ async def test_hold_then_book(api):
     assert booking.status_code == 201
     assert booking.json()["seats"] == [seat]
     house = (await api.get("/api/house", headers=buyer)).json()
-    assert house["seats"][seat] == "sold"
+    assert house["seats"][seat] == "booked"
     assert house["bookings"] == [booking.json()]
+    assert (await api.get("/api/house", headers=me())).json()["seats"][seat] == "sold"
 
 
 async def test_others_see_a_hold_but_not_whose_it_is(api):
