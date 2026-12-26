@@ -129,6 +129,6 @@ function useCountdown(house) {
   }, []);
   const times = Object.values(house?.holds ?? {});
   if (!times.length) return "";
-  const left = Math.max(0, Math.ceil(Math.min(...times) - (now - house.at) / 1000));
+  const left = Math.max(0, Math.ceil(Math.min(...times) - Math.max(0, now - house.at) / 1000));
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
 }
