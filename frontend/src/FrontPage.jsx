@@ -168,6 +168,7 @@ function Race({ world, here }) {
               <p className="text">
                 {phase === "flying" ? `${tally.refused} refused` : rule
                   ? `Buyer ${first.number} was first, after ${ms(first.ms)}. The other 499 were told no, and all of it took ${ms(result.ms)}.`
+                  : result.sold === 1 ? "That was luck: the first ticket was written before anybody else had looked. Send them again. This bug is hard to find because it sometimes hides."
                   : `${result.sold} buyers checked before the first ticket was written. They all saw a free seat, and they all bought it.`}
               </p>
             </>

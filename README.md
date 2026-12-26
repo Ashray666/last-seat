@@ -98,7 +98,7 @@ Open <http://localhost:5173>. The tables are made on the first request.
 
 ```bash
 docker compose exec postgres createdb -U postgres lastseat_test
-cd backend && python -m pytest    # 37 tests
+cd backend && python -m pytest    # 38 tests
 cd frontend && npm test           # 6 tests
 ```
 
@@ -108,7 +108,9 @@ The backend tests talk to a real PostgreSQL, because a fake one would agree with
 - **A busy evening.** Forty buyers hold, let go and book at random while holds run out under them. Afterwards, everybody who was told "it's yours" has to be right.
 - **Bugs on purpose.** Six were put into the code, one at a time: selling over a sold seat, booking after the time ran out, booking half of the seats, more than six seats for one buyer, no primary key, and two races at once. The tests found all six.
 
-In a run of 1,000 races with 500 buyers each, the seat was sold once every time. In 200 races that looked first and wrote second, it was sold between 21 and 32 times, and never just once. 32 is how many buyers talk to the database at the same moment, and in most races all of them got through.
+In a run of 1,000 races with 500 buyers each, the seat was sold once every time. In 200 races that looked first and wrote second, it was sold between 21 and 32 times. 32 is how many buyers talk to the database at the same moment, and in most races all of them got through.
+
+But that number depends on luck. On a busy computer it drops, and once, on GitHub's servers, the seat was sold a single time even without the rule. That's why this mistake is so hard to find: now and then, everything looks fine.
 
 ## What it doesn't do
 

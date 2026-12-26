@@ -1,6 +1,7 @@
 """The race on the front page: the same rush twice, with the rule and without it."""
 
 import asyncio
+from uuid import uuid4
 
 import pytest
 
@@ -16,9 +17,32 @@ async def test_with_the_rule_one_buyer_wins(pool):
     assert sum(b["won"] for b in result["buyers"]) == 1
 
 
-async def test_without_the_rule_the_seat_is_sold_again_and_again(pool):
+class LooksFirst:
+    """A connection that doesn't write before both buyers have looked."""
+
+    def __init__(self, conn, both_looked):
+        self.conn, self.both_looked = conn, both_looked
+
+    async def fetchval(self, *query):
+        return await self.conn.fetchval(*query)
+
+    async def execute(self, *query):
+        await self.both_looked.wait()
+        return await self.conn.execute(*query)
+
+
+async def test_without_the_rule_two_buyers_who_looked_both_get_the_seat(pool):
+    # A whole race can go well by luck, so this one puts the two buyers in the unlucky order
+    both_looked, number = asyncio.Barrier(2), uuid4()
+    async with pool.acquire() as one, pool.acquire() as two, asyncio.timeout(5):
+        won = await asyncio.gather(*(race._look_then_write(LooksFirst(conn, both_looked), number, uuid4()) for conn in (one, two)))
+    assert won == [True, True]
+
+
+async def test_without_the_rule_the_count_is_what_the_buyers_were_told(pool):
     result = await race.run(pool, buyers=500, rule=False)
-    assert result["sold"] > 1
+    assert len(result["buyers"]) == 500
+    assert result["sold"] == sum(b["won"] for b in result["buyers"]) >= 1
 
 
 async def test_a_race_leaves_nothing_behind_but_its_result(pool):
